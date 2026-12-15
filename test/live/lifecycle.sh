@@ -66,7 +66,7 @@ kill)
     sleep 0.5 # inside the 2 s settle window, after the journal write
     kill -9 "$pid"
     ok "killed $pid inside the settle window"
-    echo "Run: fusermount -uz '$MOUNT'; start the mount again; then: $0 verify $MOUNT"
+    echo "Run: fusermount3 -uz '$MOUNT'; start the mount again; then: $0 verify $MOUNT"
     ;;
 verify)
     mounted

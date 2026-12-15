@@ -16,7 +16,7 @@
     "test:mount": "node test/run.js mount"
   },
   "dependencies": {
-    "@cocalc/fuse-native": "^2.4.3",
+    "@cocalc/fuse-native": "github:blue666man/fuse-native#5d3707cc0b9e5d101cb66a31ba033b6bf283168d",
     "@protontech/crypto": "^2.2.0",
     "@protontech/drive-sdk": "^0.23.0",
     "@protontech/global-types": "^1.1.0",
