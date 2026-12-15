@@ -154,7 +154,7 @@ test('utimens with UTIME_NOW/UTIME_OMIT, as fuse-native passes them, leaves the 
     const m = await mountFake(t);
     await writeNew(m, '/t.txt', 't');
     await m.op('utimens', '/t.txt', T1.getTime(), T1.getTime());
-    // libfuse 2: tv_sec 0 plus a marker tv_nsec, which fuse-native turns into 1073 ms.
+    // libfuse (2 and 3): tv_sec 0 plus a marker tv_nsec, which fuse-native turns into 1073 ms.
     assert.deepEqual(await m.op('utimens', '/t.txt', 1073, 1073), [0]);
     assert.equal((await getattr(m, '/t.txt')).mtime.toISOString(), T1.toISOString());
 });

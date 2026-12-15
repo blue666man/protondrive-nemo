@@ -76,7 +76,7 @@ function statForLocal(local: Stats): Fuse.Stats {
 }
 
 /**
- * libfuse 2 passes UTIME_NOW and UTIME_OMIT as tv_sec 0 plus a marker
+ * libfuse (2 and 3) passes UTIME_NOW and UTIME_OMIT as tv_sec 0 plus a marker
  * tv_nsec, which fuse-native turns into ~1073 ms after the epoch. The two
  * read the same, so both mean "leave this time unchanged".
  */

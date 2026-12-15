@@ -44,6 +44,9 @@ buildNpmPackage {
   # commit). The fetcher refuses git deps with install scripts unless forced;
   # its only script is `install: node-gyp-build`, which never runs here
   # (--ignore-scripts below; the addon is rebuilt from source in postConfigure).
+  # It also makes nixpkgs' patched pacote ignore failures while preparing the
+  # git dep; that is safe because postConfigure rebuilds the addon from source
+  # and checkPhase runs the tests.
   forceGitDeps = true;
   # npm writes into its cache when it installs a git dependency.
   makeCacheWritable = true;
