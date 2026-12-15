@@ -38,7 +38,7 @@ buildNpmPackage {
 
   # Hash of the npm dependency tree; refresh with:
   #   FORCE_GIT_DEPS=true nix run nixpkgs#prefetch-npm-deps -- package-lock.json
-  npmDepsHash = "sha256-ZFjhiEGFJOk/2BH9WzvHdZME+2fipQIPmTpxJZ2RtcA=";
+  npmDepsHash = "sha256-Rp8rowYag2PUS/Qa8+1Vlud5IpYt3UDSyWIvnYZTgiU=";
 
   # @cocalc/fuse-native is a git dependency (our libfuse3 port, pinned by
   # commit). The fetcher refuses git deps with install scripts unless forced;
