@@ -2,7 +2,7 @@
   lib,
   buildNpmPackage,
   nodejs_22,
-  fuse,
+  fuse3,
   sqlite,
   gnupg,
   pkg-config,
@@ -37,8 +37,19 @@ buildNpmPackage {
   nodejs = nodejs_22;
 
   # Hash of the npm dependency tree; refresh with:
-  #   nix run nixpkgs#prefetch-npm-deps -- package-lock.json
-  npmDepsHash = "sha256-wB2z0s4HReBMyPxl/z1Wn89pXMjnVw7UxBWktugVzjA=";
+  #   FORCE_GIT_DEPS=true nix run nixpkgs#prefetch-npm-deps -- package-lock.json
+  npmDepsHash = "sha256-EE45NDGylwrA6hFLBRj4AYYabNqUfgu2ieOwm2nWOUA=";
+
+  # @cocalc/fuse-native is a git dependency (our libfuse3 port, pinned by
+  # commit). The fetcher refuses git deps with install scripts unless forced;
+  # its only script is `install: node-gyp-build`, which never runs here
+  # (--ignore-scripts below; the addon is rebuilt from source in postConfigure).
+  # It also makes nixpkgs' patched pacote ignore failures while preparing the
+  # git dep; that is safe because postConfigure rebuilds the addon from source
+  # and checkPhase runs the tests.
+  forceGitDeps = true;
+  # npm writes into its cache when it installs a git dependency.
+  makeCacheWritable = true;
 
   # No dependency's lifecycle scripts run (core-js, exifreader, esbuild
   # postinstalls); only the two native addons are built, below.
@@ -51,7 +62,7 @@ buildNpmPackage {
   ];
 
   buildInputs = [
-    fuse
+    fuse3
     sqlite
     stdenv.cc.cc.lib
   ];
@@ -62,19 +73,6 @@ buildNpmPackage {
   env.npm_config_build_from_source = "true";
 
   postConfigure = ''
-    # @cocalc/fuse-native <= 2.4.3 passes atime as mtime to utimens
-    # (sagemathinc/fuse-native#3). A no-op once fixed upstream; a reshaped
-    # file fails the build here instead of silently shipping the bug.
-    # The guard looks only inside the utimens method, so an unrelated
-    # `l->mtime, 5` elsewhere in the file cannot satisfy it, and it also
-    # fails if an `l->atime, 5` is still left there.
-    sed -i '/FUSE_METHOD_VOID(utimens/,/^})/ s/FUSE_UINT64_TO_INTS_ARGV(l->atime, 5)/FUSE_UINT64_TO_INTS_ARGV(l->mtime, 5)/' \
-      node_modules/@cocalc/fuse-native/fuse-native.c
-    utimens="$(sed -n '/FUSE_METHOD_VOID(utimens/,/^})/p' node_modules/@cocalc/fuse-native/fuse-native.c)"
-    { printf '%s\n' "$utimens" | grep -q 'FUSE_UINT64_TO_INTS_ARGV(l->mtime, 5)' \
-      && ! printf '%s\n' "$utimens" | grep -q 'FUSE_UINT64_TO_INTS_ARGV(l->atime, 5)'; } \
-      || { echo "fuse-native utimens patch did not apply" >&2; exit 1; }
-    echo "fuse-native utimens patch applied"
     npm rebuild @cocalc/fuse-native better-sqlite3 --build-from-source --foreground-scripts
   '';
 

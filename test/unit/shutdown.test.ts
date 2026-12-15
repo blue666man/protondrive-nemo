@@ -76,7 +76,7 @@ test('the steps wait until whoever awaits drained has run (an IPC reply goes out
 
 /** fusermount's failure for `message`, as fuse-native's unmount passes it on (exec's error). */
 function fusermountError(message: string): Error {
-    return new Error(`Command failed: fusermount -uz "/home/u/ProtonDrive"\nfusermount: ${message}\n`);
+    return new Error(`Command failed: fusermount3 -uz "/home/u/ProtonDrive"\nfusermount3: ${message}\n`);
 }
 
 for (const [what, message] of [

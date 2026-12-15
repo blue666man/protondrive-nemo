@@ -49,9 +49,8 @@ a real FUSE filesystem, so file-manager integration comes for free.
 
 ## Requirements
 
-- Linux with `libfuse` (either `libfuse2`/`fuse` or `libfuse3`/`fuse3` — most
-  distros, including Linux Mint, have one of these by default) and
-  `libfuse-dev` to build the native binding.
+- Linux with libfuse3 (`fuse3`, which provides a setuid `fusermount3`) and
+  `libfuse3-dev` to build the native binding.
 - Node.js 20+.
 - GnuPG (`gpg` on `PATH`) with a key you can decrypt with through
   `gpg-agent` (plus a pinentry if the key has a passphrase), for session
@@ -66,34 +65,30 @@ core-js's only prints a banner, exifreader's builds a custom bundle only when
 a project configures one, and esbuild's only verifies the platform binary
 that `npm ci` already installs (and may download one if it is missing).
 
-Before that rebuild, the FUSE binding is patched for
-[fuse-native#3](https://github.com/sagemathinc/fuse-native/issues/3):
-`@cocalc/fuse-native` ≤ 2.4.3 passes the atime where the mtime belongs in
-`utimens`, so every `touch`/`rsync -t`/`cp -p` would set the wrong time. This
-is the same patch `nix/package.nix` applies.
+The FUSE binding is a libfuse3 port of `@cocalc/fuse-native`
+([blue666man/fuse-native](https://github.com/blue666man/fuse-native), branch
+`feat/fuse3`), pinned by commit in `package.json`. It includes the
+[fuse-native#3](https://github.com/sagemathinc/fuse-native/issues/3) fix
+(upstream ≤ 2.4.3 passes the atime where the mtime belongs in `utimens`).
 
 ```bash
 npm ci --ignore-scripts
-sed -i '/FUSE_METHOD_VOID(utimens/,/^})/ s/FUSE_UINT64_TO_INTS_ARGV(l->atime, 5)/FUSE_UINT64_TO_INTS_ARGV(l->mtime, 5)/' \
-  node_modules/@cocalc/fuse-native/fuse-native.c
-sed -n '/FUSE_METHOD_VOID(utimens/,/^})/p' node_modules/@cocalc/fuse-native/fuse-native.c   # check: l->mtime, 5
-rm -rf node_modules/@cocalc/fuse-native/build
 npm rebuild @cocalc/fuse-native better-sqlite3 --build-from-source
 npm run build
 ```
 
 This produces `dist/cli.js`. The rebuild needs a C toolchain, Python and the
-FUSE headers (`libfuse-dev`) found through `pkg-config`:
+FUSE headers (`libfuse3-dev`) found through `pkg-config`:
 
 ```bash
-sudo apt install libfuse-dev   # Debian/Ubuntu/Linux Mint
+sudo apt install libfuse3-dev fuse3   # Debian/Ubuntu/Linux Mint
 ```
 
 `nix develop` (see [Nix](#nix)) provides all of this. When building on NixOS
-outside that shell, point `pkg-config` at `fuse.dev` first:
+outside that shell, point `pkg-config` at `fuse3.dev` first:
 
 ```bash
-export PKG_CONFIG_PATH="$(nix build --no-link --print-out-paths nixpkgs#fuse.dev)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PKG_CONFIG_PATH="$(nix build --no-link --print-out-paths nixpkgs#fuse3.dev)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 ```
 
 ## Tests
@@ -114,9 +109,8 @@ npm run test:mount
 Mounts the filesystem for real, backed by an in-memory Drive
 (`test/fakeDrive.ts`), and drives it with `rsync`, `cp`, `touch` and `mv`. It
 checks that every file is uploaded once, under its final name, with its own
-modification time. It needs `/dev/fuse`, a setuid `fusermount`, and the native
-binding built with the fuse-native#3 patch as shown under [Build](#build); an
-unpatched binding fails its modification-time checks.
+modification time. It needs `/dev/fuse`, a setuid `fusermount3`, and the native
+binding built as shown under [Build](#build).
 
 ## Nix
 
@@ -129,15 +123,9 @@ nix build              # or: nix build .#protondrive-nemo
 This builds `result/bin/protondrive-nemo`, wrapped with `gpg` on its `PATH`.
 The build:
 
-- applies the [fuse-native#3](https://github.com/sagemathinc/fuse-native/issues/3)
-  fix to `@cocalc/fuse-native` (≤ 2.4.3 passes the atime where the mtime
-  belongs in `utimens`, so every `touch`/`rsync -t`/`cp -p` would set the
-  wrong time). A guard fails the build if the patch no longer finds its
-  target line, so a reshaped upstream file can't silently ship the bug; once
-  a fixed release is in the lockfile the patch is a no-op;
 - runs no dependency's lifecycle scripts (`npm rebuild --ignore-scripts`),
   then builds only the two native addons, `@cocalc/fuse-native` and
-  `better-sqlite3`, from source against Nix's `fuse` and `sqlite`;
+  `better-sqlite3`, from source against Nix's `fuse3` and `sqlite`;
   `prebuild-install` never downloads a prebuilt binary;
 - runs `npm run typecheck` and `npm test` (the tier-1 tests above); the
   mount tests need `/dev/fuse` and are not run in the sandbox.

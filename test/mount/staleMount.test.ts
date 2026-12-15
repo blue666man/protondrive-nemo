@@ -10,7 +10,7 @@ import { fakeDrive, tempDir } from '../helpers';
 
 // A daemon killed with SIGKILL leaves its mount behind with no process
 // serving it: every access to the mount point fails with ENOTCONN until
-// someone runs `fusermount -u`. The next `mount` has to clear it itself.
+// someone runs `fusermount3 -u`. The next `mount` has to clear it itself.
 
 // Mounts a mount point with nothing in it and reports "ready" once it is up.
 const CHILD = `
@@ -39,7 +39,7 @@ after(async () => {
         await h.releaseLock();
     } else {
         // mount() failed: the dead mount is still there, and rmSync would stop on it.
-        spawnSync('fusermount', ['-uz', path.join(tmp.dir, 'mnt')]);
+        spawnSync('fusermount3', ['-uz', path.join(tmp.dir, 'mnt')]);
     }
     tmp.cleanup();
 });
